@@ -371,9 +371,16 @@
 {#snippet chunk(c: Seg, y: number, u: number, v: number)}
 	{@const w = (c.to - c.from) * u}
 	<rect class="paint seg" class:dashed={c.cls === 'down'} x={c.from * u} {y} width={w} height={TAPE_H} fill={fill(c.cls)} />
-	{#if w >= 34}
-		<text class="segval" x={((c.from + c.to) / 2) * u} y={y + 27}>{f((v * (c.to - c.from)) / 100)}</text>
-		<text class="segpct" x={((c.from + c.to) / 2) * u} y={y + 45}>{pctStr(round(c.to - c.from, 2))}</text>
+	{@const val = f((v * (c.to - c.from)) / 100)}
+	{@const pc = pctStr(round(c.to - c.from, 2))}
+	<!-- shrink text to fit the chunk (bold digits ≈ 0.62em wide), hide it when unreadable -->
+	{@const vs = Math.min(15, (w - 8) / (val.length * 0.62))}
+	{@const ps = Math.min(11, (w - 8) / (pc.length * 0.6))}
+	{#if vs >= 9}
+		<text class="segval" style:font-size="{vs}px" x={((c.from + c.to) / 2) * u} y={y + 27}>{val}</text>
+	{/if}
+	{#if ps >= 9}
+		<text class="segpct" style:font-size="{ps}px" x={((c.from + c.to) / 2) * u} y={y + 45}>{pc}</text>
 	{/if}
 {/snippet}
 
