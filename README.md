@@ -21,3 +21,4 @@ npm install
 npm run dev      # dev server (exposed on LAN)
 npm run build    # static site in build/
 ```
+# percentages
