@@ -23,7 +23,7 @@
 	let pieces = $state<Piece[]>([]);
 	let input = $state('');
 	let shape = $state<Shape>('grid');
-	let showLabels = $state(true);
+	let showLabels = $state(false);
 	let showHelp = $state(false);
 	const SHAPE_NAMES: Record<Shape, string> = { grid: 'Grid', tape: 'Tape', line: 'Number line' };
 	const QUICK = ['25%', '40%', '30% of 30', '48% of 25', '6 of 10', '$15 + 20%', '25% off $60', '40 +20% -20%'];
@@ -89,7 +89,6 @@
 			if (saved?.pieces) {
 				pieces = saved.pieces;
 				shape = saved.shape ?? 'grid';
-				showLabels = saved.showLabels ?? true;
 				zoom = saved.zoom ?? 1;
 				strokes = saved.strokes ?? [];
 				nextId = Math.max(0, ...pieces.map((p) => p.id)) + 1;
