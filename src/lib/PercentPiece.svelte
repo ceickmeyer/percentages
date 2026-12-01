@@ -5,6 +5,8 @@
 		GRID,
 		HDR,
 		LEFT,
+		LINE_Y1,
+		LINE_Y2,
 		STEP_GAP,
 		TAPE_H,
 		cover,
@@ -86,6 +88,12 @@
 </script>
 
 <!-- one 10×10 grid; segs are ranges of cells (0–100) painted in order -->
+<!-- the bold answer on a number line: its own row above (or below) the tick numbers, with a leader line back to the dot -->
+{#snippet callout(x: number, y: number, lx: number, above: boolean, text: string, anchor = 'middle', fill?: string)}
+	<line class="leader" x1={x} y1={above ? y - 9 : y + 9} x2={lx} y2={above ? y - 40 : y + 41} />
+	<text class="hl" x={lx} y={above ? y - 44 : y + 57} style:text-anchor={anchor} {fill}>{text}</text>
+{/snippet}
+
 {#snippet grid(gx: number, gy: number, segs: Seg[], base: number | null)}
 	<g transform="translate({gx} {gy})">
 		{#each { length: 100 } as _, i}
@@ -177,8 +185,8 @@
 			{:else}
 				{@const ext = extFor(pct)}
 				{@const u = unitFor(ext, 520, 4.4)}
-				{@const y1 = 34}
-				{@const y2 = 84}
+				{@const y1 = LINE_Y1}
+				{@const y2 = LINE_Y2}
 				<text class="title" x="0" y={y1 + 5}>{piece.whole != null ? 'value' : 'decimal'}</text>
 				<text class="title" x="0" y={y2 + 5}>percent</text>
 				<g transform="translate({LEFT} 0)">
@@ -197,8 +205,8 @@
 					<line class="connect" x1={pct * u} y1={y1} x2={pct * u} y2={y2} />
 					<circle class="dot" cx={pct * u} cy={y1} r="8" fill={piece.color} />
 					<circle class="dot" cx={pct * u} cy={y2} r="8" fill={piece.color} />
-					<text class="hl" x={pct * u} y={y1 - 14}>{piece.whole != null ? f((piece.whole * pct) / 100) : dec(pct)}</text>
-					<text class="hl" x={pct * u} y={y2 + 26}>{pctStr(pct)}</text>
+					{@render callout(pct * u, y1, pct * u, true, piece.whole != null ? f((piece.whole * pct) / 100) : dec(pct))}
+					{@render callout(pct * u, y2, pct * u, false, pctStr(pct))}
 					<rect class="hit" data-track={ext} x="-10" y={y1 - 20} width={ext * u + 20} height={y2 - y1 + 40} />
 				</g>
 			{/if}
@@ -250,8 +258,8 @@
 					{:else if piece.shape === 'line'}
 						{@const ext = Math.max(100, extFor(100 + b.s))}
 						{@const u = lineUnit(b.s)}
-						{@const ya = HDR + 34}
-						{@const yb = HDR + 84}
+						{@const ya = HDR + LINE_Y1}
+						{@const yb = HDR + LINE_Y2}
 						{@const nw = 100 + b.s}
 						{@const col = b.s < 0 ? DOWN : UP}
 						<!-- marks too close for centered labels: push the left one left, the right one right -->
@@ -277,8 +285,8 @@
 								<circle class="dot" cx={p * u} cy={yb} r="8" fill={k ? col : piece.color} />
 								{@const side = !close || b.s === 0 ? 0 : p < Math.max(100, nw) ? -1 : 1}
 								{@const anchor = side < 0 ? 'end' : side > 0 ? 'start' : 'middle'}
-								<text class="hl" x={p * u + side * 4} y={ya - 14} style:text-anchor={anchor} fill={k ? col : undefined}>{f((b.v * p) / 100)}</text>
-								<text class="hl" x={p * u + side * 4} y={yb + 26} style:text-anchor={anchor} fill={k ? col : undefined}>{pctStr(p)}</text>
+								{@render callout(p * u, ya, p * u + side * 14, true, f((b.v * p) / 100), anchor, k ? col : undefined)}
+								{@render callout(p * u, yb, p * u + side * 14, false, pctStr(p), anchor, k ? col : undefined)}
 							{/each}
 						</g>
 					{:else}
@@ -508,6 +516,11 @@
 	.tickmark {
 		stroke: #2b2d42;
 		stroke-width: 2;
+	}
+	.leader {
+		stroke: #2b2d42;
+		stroke-width: 1.5;
+		opacity: 0.55;
 	}
 	.connect {
 		stroke: #2b2d42;

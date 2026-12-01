@@ -42,6 +42,10 @@ export const GAP = 14;
 export const TAPE_H = 56;
 export const LEFT = 84; // title column for number lines
 export const HDR = 30; // step header in change pieces
+// number lines: the two axes, with room above/below for the bold answer callouts
+export const LINE_Y1 = 58;
+export const LINE_Y2 = 108;
+export const LINE_H = LINE_Y2 + 62;
 export const STEP_GAP = 18;
 export const VAL_W = 96; // value label to the right of change tapes
 
@@ -87,7 +91,7 @@ export function stepSize(shape: Shape, p: number) {
 	if (shape === 'tape') return { w: w100(p) * (1 + Math.max(0, p) / 100) + VAL_W, h: HDR + TAPE_H * 2 + 12 + 24 };
 	if (shape === 'line') {
 		const ext = Math.max(100, extFor(100 + p));
-		return { w: LEFT + ext * lineUnit(p) + 60, h: HDR + 112 };
+		return { w: LEFT + ext * lineUnit(p) + 60, h: HDR + LINE_H };
 	}
 	const n = 1 + (p > 0 ? gridsFor(p) : 0);
 	return { w: n * GRID + (n - 1) * GAP + (p > 0 ? 34 : 0), h: HDR + GRID + 4 };
@@ -110,7 +114,7 @@ export function pieceSize(p: Piece) {
 	}
 	const ext = extFor(p.pct);
 	if (p.shape === 'tape') return { w: ext * unitFor(ext) + 30, h: 24 + TAPE_H + 26 };
-	return { w: LEFT + ext * unitFor(ext, 520, 4.4) + 30, h: 112 };
+	return { w: LEFT + ext * unitFor(ext, 520, 4.4) + 30, h: LINE_H };
 }
 
 export function labelH(p: Piece) {
