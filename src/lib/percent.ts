@@ -28,9 +28,9 @@ export interface ChangePiece extends Base {
 
 export type Piece = PctPiece | ChangePiece;
 
-export const MAX_PCT = 300;
+export const MAX_PCT = 1000;
 export const MAX_STEPS = 4;
-export const MAX_UP = 200;
+export const MAX_UP = 1000;
 const MAX_NUM = 10_000_000;
 
 export const COLORS = ['#ff6b6b', '#ffb703', '#4cc9f0', '#80ed99', '#b388eb', '#ff8fab', '#f4a261'];
@@ -55,6 +55,26 @@ export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.ma
 export function gridsFor(pct: number) {
 	return Math.max(1, Math.ceil(pct / 100 - 1e-9));
 }
+// Big percents need many 10×10 grids: wrap them into rows.
+export const GRIDS_PER_ROW = 5; // a plain percent
+export const EXTRA_PER_ROW = 4; // the added grids of an increase (after the base grid and the +)
+export const EXTRA_X = GRID + 34 + GAP; // where an increase's added grids start
+/** Top-left of grid g when grids wrap every `per` grids */
+export function gridAt(g: number, per: number) {
+	return { x: (g % per) * (GRID + GAP), y: Math.floor(g / per) * (GRID + GAP) };
+}
+/** Width and height of n grids wrapped every `per` grids */
+export function gridsBox(n: number, per: number) {
+	const cols = Math.min(n, per),
+		rows = Math.ceil(n / per);
+	return { w: cols * (GRID + GAP) - GAP, h: rows * (GRID + GAP) - GAP };
+}
+/** Tick spacing for a % axis drawn at u px per 1%: 10% if it fits, else a wider step */
+export function tickStep(u: number) {
+	return [10, 20, 25, 50, 100, 200].find((s) => s * u >= 17) ?? 200;
+}
+/** Min gap between tick labels: long axes have wide labels like "600%" */
+export const labelGap = (ext: number) => (ext > 300 ? 48 : 34);
 /** Width of a % axis, rounded up to a multiple of 10 and at least 100 */
 export function extFor(pct: number) {
 	return Math.max(100, Math.ceil(pct / 10 - 1e-9) * 10);
@@ -67,9 +87,12 @@ const isMult = (a: number, s: number) => Math.abs(a / s - Math.round(a / s)) < 1
 /** Size of the equal chunks in a tape diagram: 20% steps for a 20% change, 25% for 25%, etc. */
 export function segFor(p: number) {
 	const a = Math.abs(p);
-	if (a > 0)
-		for (const s of [50, 25, 20, 10, 5]) if (isMult(a, s) && (100 + Math.max(0, p)) / s <= 30) return s;
-	return 10;
+	const total = 100 + Math.max(0, p);
+	// big increases: whole-100% chunks so each one is wide enough to read
+	const most = total > 400 ? 12 : 30;
+	if (a > 0) for (const s of [100, 50, 25, 20, 10, 5]) if ((s < 100 || total > 400) && isMult(a, s) && total / s <= most) return s;
+	// no step divides the change evenly: use the smallest one that keeps the tape readable
+	return [10, 20, 25, 50, 100].find((s) => total / s <= most) ?? 100;
 }
 
 export function values(p: ChangePiece) {
@@ -93,8 +116,9 @@ export function stepSize(shape: Shape, p: number) {
 		const ext = Math.max(100, extFor(100 + p));
 		return { w: LEFT + ext * lineUnit(p) + 60, h: HDR + LINE_H };
 	}
-	const n = 1 + (p > 0 ? gridsFor(p) : 0);
-	return { w: n * GRID + (n - 1) * GAP + (p > 0 ? 34 : 0), h: HDR + GRID + 4 };
+	if (p <= 0) return { w: GRID, h: HDR + GRID + 4 };
+	const box = gridsBox(gridsFor(p), EXTRA_PER_ROW);
+	return { w: EXTRA_X + box.w, h: HDR + box.h + 4 };
 }
 
 export function pieceSize(p: Piece) {
@@ -109,8 +133,7 @@ export function pieceSize(p: Piece) {
 		return { w, h };
 	}
 	if (p.shape === 'grid') {
-		const n = gridsFor(p.pct);
-		return { w: n * GRID + (n - 1) * GAP, h: GRID };
+		return gridsBox(gridsFor(p.pct), GRIDS_PER_ROW);
 	}
 	const ext = extFor(p.pct);
 	if (p.shape === 'tape') return { w: ext * unitFor(ext) + 30, h: 24 + TAPE_H + 26 };
@@ -263,7 +286,7 @@ export function cover(i: number, from: number, to: number) {
 
 /** Tick marks every `step` % from 0..ext; labels thinned so they don't collide with each other or `marks` */
 export function ticks(ext: number, step: number, u: number, marks: number[] = [], hide = 30) {
-	const every = Math.max(1, Math.ceil(34 / (step * u)));
+	const every = Math.max(1, Math.ceil(labelGap(ext) / (step * u)));
 	const out: { p: number; x: number; show: boolean }[] = [];
 	for (let k = 0; k * step <= ext + 1e-9; k++) {
 		const p = k * step;

@@ -3,6 +3,11 @@
 		CELL,
 		GAP,
 		GRID,
+		EXTRA_PER_ROW,
+		EXTRA_X,
+		GRIDS_PER_ROW,
+		gridAt,
+		tickStep,
 		HDR,
 		LEFT,
 		LINE_Y1,
@@ -155,7 +160,8 @@
 			{@const pct = piece.pct}
 			{#if piece.shape === 'grid'}
 				{#each { length: gridsFor(pct) } as _, g}
-					{@render grid(g * (GRID + GAP), 0, [{ from: 0, to: pct - g * 100, cls: 'on' }], g * 100)}
+					{@const at = gridAt(g, GRIDS_PER_ROW)}
+					{@render grid(at.x, at.y, [{ from: 0, to: pct - g * 100, cls: 'on' }], g * 100)}
 				{/each}
 			{:else if piece.shape === 'tape'}
 				{@const ext = extFor(pct)}
@@ -164,7 +170,7 @@
 				{@const ty = 24}
 				<rect class="bar" x="0" y={ty} width={W} height={TAPE_H} />
 				<rect class="paint" x="0" y={ty} width={pct * u} height={TAPE_H} fill={piece.color} />
-				{#each ticks(ext, 10, u, [pct]) as t}
+				{#each ticks(ext, tickStep(u), u, [pct]) as t}
 					{#if t.p > 0 && t.p < ext}
 						<line class="divider" class:thick={t.p === 100} x1={t.x} y1={ty} x2={t.x} y2={ty + TAPE_H} />
 					{/if}
@@ -194,7 +200,7 @@
 					<line class="axis" x1="0" y1={y2} x2={ext * u + 12} y2={y2} />
 					<line class="fillline" x1="0" y1={y2} x2={pct * u} y2={y2} stroke={piece.color} />
 					<line class="fillline" x1="0" y1={y1} x2={pct * u} y2={y1} stroke={piece.color} />
-					{#each ticks(ext, 10, u, [pct]) as t}
+					{#each ticks(ext, tickStep(u), u, [pct]) as t}
 						<line class="tickmark" x1={t.x} y1={y1 - 7} x2={t.x} y2={y1 + 7} />
 						<line class="tickmark" x1={t.x} y1={y2 - 7} x2={t.x} y2={y2 + 7} />
 						{#if t.show}
@@ -304,7 +310,8 @@
 						{#if b.s > 0}
 							<text class="plus" x={GRID + (GAP + 34) / 2} y={HDR + GRID / 2 + 12}>+</text>
 							{#each { length: gridsFor(b.s) } as _, g}
-								{@render grid(GRID + 34 + GAP + g * (GRID + GAP), HDR, [{ from: 0, to: b.s - g * 100, cls: 'up' }], null)}
+								{@const at = gridAt(g, EXTRA_PER_ROW)}
+								{@render grid(EXTRA_X + at.x, HDR + at.y, [{ from: 0, to: b.s - g * 100, cls: 'up' }], null)}
 							{/each}
 						{/if}
 					{/if}
