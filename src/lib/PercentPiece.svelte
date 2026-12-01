@@ -254,6 +254,8 @@
 						{@const yb = HDR + 84}
 						{@const nw = 100 + b.s}
 						{@const col = b.s < 0 ? DOWN : UP}
+						<!-- marks too close for centered labels: push the left one left, the right one right -->
+						{@const close = Math.abs(b.s) * u < 76}
 						<text class="title" x="0" y={ya + 5}>value</text>
 						<text class="title" x="0" y={yb + 5}>percent</text>
 						<g transform="translate({LEFT} 0)">
@@ -261,7 +263,7 @@
 							<line class="axis" x1="0" y1={yb} x2={ext * u + 12} y2={yb} />
 							<line class="fillline" x1={Math.min(100, nw) * u} y1={yb} x2={Math.max(100, nw) * u} y2={yb} stroke={col} />
 							<line class="fillline" x1={Math.min(100, nw) * u} y1={ya} x2={Math.max(100, nw) * u} y2={ya} stroke={col} />
-							{#each ticks(ext, segFor(b.s), u, [100, nw]) as t}
+							{#each ticks(ext, segFor(b.s), u, [100, nw], close ? 84 : 30) as t}
 								<line class="tickmark" x1={t.x} y1={ya - 7} x2={t.x} y2={ya + 7} />
 								<line class="tickmark" x1={t.x} y1={yb - 7} x2={t.x} y2={yb + 7} />
 								{#if t.show}
@@ -273,8 +275,10 @@
 								<line class="connect" x1={p * u} y1={ya} x2={p * u} y2={yb} />
 								<circle class="dot" cx={p * u} cy={ya} r="8" fill={k ? col : piece.color} />
 								<circle class="dot" cx={p * u} cy={yb} r="8" fill={k ? col : piece.color} />
-								<text class="hl" x={p * u} y={ya - 14} fill={k ? col : undefined}>{f((b.v * p) / 100)}</text>
-								<text class="hl" x={p * u} y={yb + 26} fill={k ? col : undefined}>{pctStr(p)}</text>
+								{@const side = !close || b.s === 0 ? 0 : p < Math.max(100, nw) ? -1 : 1}
+								{@const anchor = side < 0 ? 'end' : side > 0 ? 'start' : 'middle'}
+								<text class="hl" x={p * u + side * 4} y={ya - 14} style:text-anchor={anchor} fill={k ? col : undefined}>{f((b.v * p) / 100)}</text>
+								<text class="hl" x={p * u + side * 4} y={yb + 26} style:text-anchor={anchor} fill={k ? col : undefined}>{pctStr(p)}</text>
 							{/each}
 						</g>
 					{:else}

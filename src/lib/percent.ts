@@ -87,7 +87,7 @@ export function stepSize(shape: Shape, p: number) {
 	if (shape === 'tape') return { w: w100(p) * (1 + Math.max(0, p) / 100) + VAL_W, h: HDR + TAPE_H * 2 + 12 + 24 };
 	if (shape === 'line') {
 		const ext = Math.max(100, extFor(100 + p));
-		return { w: LEFT + ext * lineUnit(p) + 30, h: HDR + 112 };
+		return { w: LEFT + ext * lineUnit(p) + 60, h: HDR + 112 };
 	}
 	const n = 1 + (p > 0 ? gridsFor(p) : 0);
 	return { w: n * GRID + (n - 1) * GAP + (p > 0 ? 34 : 0), h: HDR + GRID + 4 };
@@ -258,12 +258,12 @@ export function cover(i: number, from: number, to: number) {
 }
 
 /** Tick marks every `step` % from 0..ext; labels thinned so they don't collide with each other or `marks` */
-export function ticks(ext: number, step: number, u: number, marks: number[] = []) {
+export function ticks(ext: number, step: number, u: number, marks: number[] = [], hide = 30) {
 	const every = Math.max(1, Math.ceil(34 / (step * u)));
 	const out: { p: number; x: number; show: boolean }[] = [];
 	for (let k = 0; k * step <= ext + 1e-9; k++) {
 		const p = k * step;
-		out.push({ p, x: p * u, show: k % every === 0 && !marks.some((m) => Math.abs(m - p) * u < 30) });
+		out.push({ p, x: p * u, show: k % every === 0 && !marks.some((m) => Math.abs(m - p) * u < hide) });
 	}
 	return out;
 }
